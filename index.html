@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6bcb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>JLWarehouse – Calculadora de Paletes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f24;--mut:#5f6b7a;--ac:#0b6bcb;--bd:#d9dee5;--ok:#e8f3ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1d2127;--tx:#eef1f4;--mut:#9aa6b4;--ac:#5aa8ff;--bd:#2f353d;--ok:#1b2a3a}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1d2127;--tx:#eef1f4;--mut:#9aa6b4;--ac:#5aa8ff;--bd:#2f353d;--ok:#1b2a3a}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}p.s{color:var(--mut);margin:0 0 14px;font-size:14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--mut)}
+label{display:block;font-size:14px;margin:8px 0 3px}
+input{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+button{width:100%;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:var(--ac);color:#fff;margin-top:8px}
+.big{font-size:34px;font-weight:700;color:var(--ac)}
+#res .c{background:var(--ok)}
+ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}
+.err{color:#c62828;font-size:14px;margin-top:8px}
+.bar{height:18px;background:var(--bd);border-radius:6px;overflow:hidden}.fill{height:100%;background:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+<h1>JLWarehouse</h1>
+<p class="s">Calculadora de paletes e armazenagem</p>
+<div class="c">
+<h2>Dados do lote</h2>
+<label for="tot">Total de unidades do lote</label><input id="tot" type="number" inputmode="numeric" min="1">
+<label for="cont">Quantidade de contêineres</label><input id="cont" type="number" inputmode="numeric" min="1">
+<label for="upb">Unidades por caixa</label><input id="upb" type="number" inputmode="numeric" min="1">
+<label for="mbp">Máximo de caixas por palete</label><input id="mbp" type="number" inputmode="numeric" min="1">
+<label for="qb">Quantidade de caixas quebra (opcional)</label><input id="qb" type="number" inputmode="numeric" min="0">
+<label for="ub">Unidades por caixa quebra (opcional)</label><input id="ub" type="number" inputmode="numeric" min="0">
+</div>
+<div class="c">
+<h2>Armazenagem (opcional)</h2>
+<label for="pos">Posições por nível (cada rua tem 4 níveis)</label><input id="pos" type="number" inputmode="numeric" min="1" placeholder="Ex.: 10">
+</div>
+<button id="go" type="button">Calcular</button>
+<div id="err" class="err"></div>
+<div id="res" style="margin-top:12px"></div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+function fmt(n){return n.toLocaleString('pt-BR')}
+$('go').onclick=function(){
+var t=+$('tot').value,c=+$('cont').value,u=+$('upb').value,m=+$('mbp').value,p=+$('pos').value,qb=+$('qb').value||0,ub=+$('ub').value||0;
+var e=$('err'),r=$('res');e.textContent='';r.innerHTML='';
+if(!(t>0&&c>0&&u>0&&m>0)){e.textContent='Preencha todos os campos do lote com números maiores que zero.';return}
+if(qb>0&&!(ub>0)){e.textContent='Informe as unidades por caixa quebra.';return}var sb=t-qb*ub;if(sb<0){e.textContent='As unidades das caixas quebra passam do total do lote.';return}var boxes=Math.floor(sb/u),loose=sb-boxes*u;
+var full=Math.floor(boxes/m),restBoxes=boxes-full*m,bf=Math.floor(qb/m),br=qb-bf*m,extra='',pallets;
+var bfh=bf>0?'<li>'+fmt(bf)+' palete(s) só de caixas quebra com '+fmt(m)+' caixas</li>':'';if(br>0){var fit=Math.min(restBoxes,m-br),left=restBoxes-fit;pallets=full+bf+1+(left>0?1:0);extra=bfh+'<li>1 palete misto: '+fmt(br)+' caixa(s) quebra + '+fmt(fit)+' caixa(s) padrão</li>'+(left>0?'<li>1 palete com '+fmt(left)+' caixa(s) padrão</li>':'')}else{pallets=full+bf+(restBoxes>0?1:0);extra=bfh+(restBoxes>0?'<li>1 palete com '+fmt(restBoxes)+' caixa(s) (incompleto)</li>':'')}
+var h='<div class="c"><h2>Paletes necessários</h2><div class="big">'+fmt(pallets)+'</div><ul>'
++'<li>'+(qb>0?fmt(qb)+' caixa(s) quebra de '+fmt(ub)+' un. + ':'')+'Caixas padrão: '+fmt(boxes)+' ('+fmt(Math.round(boxes/c*100)/100)+' por contêiner)</li>'
++'<li>'+fmt(full)+' palete(s) completo(s) com '+fmt(m)+' caixas</li>'
++extra
++(loose>0?'<li>Sobram '+fmt(loose)+' unidade(s) soltas, que não completam uma caixa</li>':'')
++'</ul></div>';
+if(p>0){
+var street=p*4,streets=Math.floor(pallets/street),rem=pallets-streets*street;
+var fl=Math.floor(rem/p),fp=rem-fl*p,s='<ul><li>'+fmt(pallets)+' posições necessárias (1 palete por posição)</li>';
+s+='<li><b>'+fmt(streets)+' rua(s) completa(s)</b> + <b>'+fmt(fl)+' nível(is) completo(s)</b> + <b>'+fmt(fp)+' posição(ões) no próximo nível</b></li><li>Cada rua completa tem '+fmt(street)+' posições</li>';
+if(rem>0){s+='<li>Rua '+fmt(streets+1)+': ';
+if(fl>0)s+=fmt(fl)+' nível(is) completo(s)'+(fp>0?' + ':'');
+if(fp>0)s+=fmt(fp)+' posição(ões) no nível '+(fl+1);
+s+='</li>'}
+h+='<div class="c"><h2>Armazenagem necessária</h2><div class="big" style="font-size:22px">'+fmt(streets)+' rua(s) + '+fmt(fl)+' nível(is) + '+fmt(fp)+' posição(ões)</div><ul><li>Ruas completas: '+fmt(streets)+' (cada uma com 4 níveis × '+fmt(p)+' posições = '+fmt(street)+')</li><li>Níveis completos além das ruas completas: '+fmt(fl)+'</li><li>Posições no próximo nível: '+fmt(fp)+(fp>0?' (nível '+fmt(fl+1)+' da rua '+fmt(streets+1)+')':'')+'</li><li>Total: '+fmt(pallets)+' posições = '+fmt(streets*4+fl)+' níveis completos'+(fp>0?' + '+fmt(fp)+' posições':'')+'</li><li>Ruas utilizadas: '+fmt(streets+(rem>0?1:0))+'</li></ul></div>';var tr=streets+(rem>0?1:0),lim=Math.min(tr,100),cg='<div class="c"><h2>Gráfico de armazenagem</h2>';for(var i=1;i<=lim;i++){var oc=i<=streets?street:rem,pc=Math.round(oc/street*100);cg+='<div style="margin:8px 0"><div style="font-size:13px;color:var(--mut);margin-bottom:3px">Rua '+i+' — '+fmt(oc)+' de '+fmt(street)+' posições</div><div class="bar"><div class="fill" style="width:'+pc+'%"></div></div></div>'}if(tr>lim)cg+='<div style="font-size:13px;color:var(--mut)">Mostrando as primeiras 100 de '+fmt(tr)+' ruas.</div>';h+=cg+'</div>'}
+r.innerHTML=h}
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body>
+</html>
