@@ -1,4 +1,4 @@
-const CACHE = "jlwarehouse-v2";
+const CACHE = "jlwarehouse-v4";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -10,5 +10,12 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+  const u = new URL(e.request.url);
+  if (u.origin !== location.origin && u.hostname !== "www.gstatic.com") return;
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+    if (res.ok && (u.origin === location.origin || u.hostname === "www.gstatic.com")) {
+      const c = res.clone(); caches.open(CACHE).then(k => k.put(e.request, c));
+    }
+    return res;
+  })));
 });

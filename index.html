@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b6bcb">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,9 +28,24 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}
 </style>
 </head>
 <body>
+<div id="boot" style="padding:24px;text-align:center;color:var(--mut)">Carregando...</div>
+<main id="login" hidden>
+<h1>JLWarehouse</h1>
+<p class="s">Entre com o e-mail e a senha fornecidos</p>
+<div class="c">
+<label for="em">E-mail</label><input id="em" type="email" autocomplete="username">
+<label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password">
+<button id="in" type="button">Entrar</button>
+<div id="lerr" class="err"></div>
+</div>
+<p class="s">Não tem acesso? Solicite ao administrador.</p>
+</main>
+</div>
+<div id="app" hidden>
 <main>
 <h1>JLWarehouse</h1>
 <p class="s">Calculadora de paletes e armazenagem</p>
+<button id="out" type="button" style="width:auto;padding:6px 12px;font-size:13px;margin:0 0 12px;background:transparent;color:var(--ac);border:1px solid var(--bd)">Sair</button>
 <div class="c">
 <h2>Dados do lote</h2>
 <label for="tot">Total de unidades do lote</label><input id="tot" type="number" inputmode="numeric" step="1" min="1">
@@ -74,6 +89,30 @@ if(fp>0)s+=fmt(fp)+' posição(ões) no nível '+(fl+1);
 s+='</li>'}
 h+='<div class="c"><h2>Armazenagem necessária</h2><div class="big" style="font-size:22px">'+fmt(streets)+' rua(s) + '+fmt(fl)+' nível(is) + '+fmt(fp)+' posição(ões)</div><ul><li>Ruas completas: '+fmt(streets)+' (cada uma com 4 níveis × '+fmt(p)+' posições = '+fmt(street)+')</li><li>Níveis completos além das ruas completas: '+fmt(fl)+'</li><li>Posições no próximo nível: '+fmt(fp)+(fp>0?' (nível '+fmt(fl+1)+' da rua '+fmt(streets+1)+')':'')+'</li><li>Total: '+fmt(pallets)+' posições = '+fmt(streets*4+fl)+' níveis completos'+(fp>0?' + '+fmt(fp)+' posições':'')+'</li><li>Ruas utilizadas: '+fmt(streets+(rem>0?1:0))+'</li></ul></div>';var tr=streets+(rem>0?1:0),lim=Math.min(tr,100),cg='<div class="c"><h2>Gráfico de armazenagem</h2>';for(var i=1;i<=lim;i++){var oc=i<=streets?street:rem,pc=Math.round(oc/street*100);cg+='<div style="margin:8px 0"><div style="font-size:13px;color:var(--mut);margin-bottom:3px">Rua '+i+' — '+fmt(oc)+' de '+fmt(street)+' posições</div><div class="bar"><div class="fill" style="width:'+pc+'%"></div></div></div>'}if(tr>lim)cg+='<div style="font-size:13px;color:var(--mut)">Mostrando as primeiras 100 de '+fmt(tr)+' ruas.</div>';h+=cg+'</div>'}
 r.innerHTML=h}
+</script>
+<footer style="text-align:center;font-size:12px;color:var(--mut);padding:16px 12px 24px">Feito por JL Soft Tech</footer>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+// COLE AQUI os dados do seu projeto Firebase (Configurações do projeto > Seus apps > Config)
+const cfg={apiKey:"COLE_AQUI",authDomain:"COLE_AQUI",projectId:"COLE_AQUI",appId:"COLE_AQUI"};
+const g=function(i){return document.getElementById(i)};
+const show=function(logged){g('boot').hidden=true;g('login').hidden=logged;g('app').hidden=!logged};
+if(cfg.apiKey==="COLE_AQUI"){show(false);g('lerr').textContent='Login ainda n\u00e3o configurado.'}
+else{
+const auth=getAuth(initializeApp(cfg));
+onAuthStateChanged(auth,function(u){show(!!u);if(!u){g('pw').value=''}});
+g('in').onclick=function(){
+g('lerr').textContent='';
+signInWithEmailAndPassword(auth,g('em').value.trim(),g('pw').value).catch(function(e){
+var m='N\u00e3o foi poss\u00edvel entrar. Tente novamente.';
+if(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-email')m='E-mail ou senha incorretos.';
+else if(e.code==='auth/too-many-requests')m='Muitas tentativas. Tente de novo mais tarde.';
+else if(e.code==='auth/network-request-failed')m='Sem conex\u00e3o com a internet.';
+g('lerr').textContent=m})};
+g('pw').onkeydown=function(e){if(e.key==='Enter')g('in').click()};
+g('out').onclick=function(){signOut(auth)};
+}
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
