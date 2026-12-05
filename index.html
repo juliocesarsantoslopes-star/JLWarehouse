@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b6bcb">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -32,16 +33,16 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}
 <p class="s">Calculadora de paletes e armazenagem</p>
 <div class="c">
 <h2>Dados do lote</h2>
-<label for="tot">Total de unidades do lote</label><input id="tot" type="number" inputmode="numeric" min="1">
-<label for="cont">Quantidade de contêineres</label><input id="cont" type="number" inputmode="numeric" min="1">
-<label for="upb">Unidades por caixa</label><input id="upb" type="number" inputmode="numeric" min="1">
-<label for="mbp">Máximo de caixas por palete</label><input id="mbp" type="number" inputmode="numeric" min="1">
-<label for="qb">Quantidade de caixas quebra (opcional)</label><input id="qb" type="number" inputmode="numeric" min="0">
-<label for="ub">Unidades por caixa quebra (opcional)</label><input id="ub" type="number" inputmode="numeric" min="0">
+<label for="tot">Total de unidades do lote</label><input id="tot" type="number" inputmode="numeric" step="1" min="1">
+<label for="cont">Quantidade de contêineres</label><input id="cont" type="number" inputmode="numeric" step="1" min="1">
+<label for="upb">Unidades por caixa</label><input id="upb" type="number" inputmode="numeric" step="1" min="1">
+<label for="mbp">Máximo de caixas por palete</label><input id="mbp" type="number" inputmode="numeric" step="1" min="1">
+<label for="qb">Quantidade de caixas quebra (opcional)</label><input id="qb" type="number" inputmode="numeric" step="1" min="0">
+<label for="ub">Unidades por caixa quebra (opcional)</label><input id="ub" type="number" inputmode="numeric" step="1" min="0">
 </div>
 <div class="c">
 <h2>Armazenagem (opcional)</h2>
-<label for="pos">Posições por nível (cada rua tem 4 níveis)</label><input id="pos" type="number" inputmode="numeric" min="1" placeholder="Ex.: 10">
+<label for="pos">Posições por nível (cada rua tem 4 níveis)</label><input id="pos" type="number" inputmode="numeric" step="1" min="1" placeholder="Ex.: 10">
 </div>
 <button id="go" type="button">Calcular</button>
 <div id="err" class="err"></div>
@@ -53,7 +54,7 @@ function fmt(n){return n.toLocaleString('pt-BR')}
 $('go').onclick=function(){
 var t=+$('tot').value,c=+$('cont').value,u=+$('upb').value,m=+$('mbp').value,p=+$('pos').value,qb=+$('qb').value||0,ub=+$('ub').value||0;
 var e=$('err'),r=$('res');e.textContent='';r.innerHTML='';
-if(!(t>0&&c>0&&u>0&&m>0)){e.textContent='Preencha todos os campos do lote com números maiores que zero.';return}
+var ok=function(x,n){return Number.isInteger(x)&&x>=n&&x<=1e9};if(!(ok(t,1)&&ok(c,1)&&ok(u,1)&&ok(m,1))){e.textContent='Preencha os campos do lote com números inteiros maiores que zero.';return}if(!ok(qb,0)||!ok(ub,0)||(p!==0&&!ok(p,1))){e.textContent='Use apenas números inteiros positivos nos campos opcionais.';return}
 if(qb>0&&!(ub>0)){e.textContent='Informe as unidades por caixa quebra.';return}var sb=t-qb*ub;if(sb<0){e.textContent='As unidades das caixas quebra passam do total do lote.';return}var boxes=Math.floor(sb/u),loose=sb-boxes*u;
 var full=Math.floor(boxes/m),restBoxes=boxes-full*m,bf=Math.floor(qb/m),br=qb-bf*m,extra='',pallets;
 var bfh=bf>0?'<li>'+fmt(bf)+' palete(s) só de caixas quebra com '+fmt(m)+' caixas</li>':'';if(br>0){var fit=Math.min(restBoxes,m-br),left=restBoxes-fit;pallets=full+bf+1+(left>0?1:0);extra=bfh+'<li>1 palete misto: '+fmt(br)+' caixa(s) quebra + '+fmt(fit)+' caixa(s) padrão</li>'+(left>0?'<li>1 palete com '+fmt(left)+' caixa(s) padrão</li>':'')}else{pallets=full+bf+(restBoxes>0?1:0);extra=bfh+(restBoxes>0?'<li>1 palete com '+fmt(restBoxes)+' caixa(s) (incompleto)</li>':'')}
