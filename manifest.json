@@ -1,6 +1,6 @@
 {
-  "name": "JLWarehouse",
-  "short_name": "JLWarehouse",
+  "name": "JL WMS",
+  "short_name": "JL WMS",
   "description": "Calculadora de paletes e armazenagem",
   "start_url": "./index.html",
   "scope": "./",
